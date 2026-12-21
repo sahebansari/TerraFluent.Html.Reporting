@@ -569,8 +569,8 @@ public sealed class Table : IReportElement
                 continue;
             }
 
-            headCells.Add(new TableCell(string.Join("\n", lines.Take(lineBudget)), style) { ColSpan = cell.ColSpan });
-            tailCells.Add(new TableCell(string.Join("\n", lines.Skip(lineBudget)), style) { ColSpan = cell.ColSpan });
+            headCells.Add(new TableCell(string.Join("\n", lines.Take(lineBudget)), style) { ColSpan = cell.ColSpan, LinesAreFixed = true });
+            tailCells.Add(new TableCell(string.Join("\n", lines.Skip(lineBudget)), style) { ColSpan = cell.ColSpan, LinesAreFixed = true });
             splitSomething = true;
         }
 
@@ -630,7 +630,7 @@ public sealed class Table : IReportElement
             sb.Append("<tr>");
             foreach (var cell in Rows[r].Cells)
             {
-                AppendCell(sb, "td", cell.Text, cell.Style, Style.CellTextStyle, rowBackgroundColor, cell.ColSpan, cell.RowSpan);
+                AppendCell(sb, "td", cell.Text, cell.Style, Style.CellTextStyle, rowBackgroundColor, cell.ColSpan, cell.RowSpan, cell.LinesAreFixed);
             }
 
             sb.Append("</tr>");
@@ -640,7 +640,7 @@ public sealed class Table : IReportElement
         return sb.ToString();
     }
 
-    private void AppendCell(StringBuilder sb, string tag, string text, TextStyle? cellStyleOverride, TextStyle defaultStyle, string backgroundColor, int colSpan = 1, int rowSpan = 1)
+    private void AppendCell(StringBuilder sb, string tag, string text, TextStyle? cellStyleOverride, TextStyle defaultStyle, string backgroundColor, int colSpan = 1, int rowSpan = 1, bool linesAreFixed = false)
     {
         var style = cellStyleOverride ?? defaultStyle;
         sb.Append('<').Append(tag);
@@ -658,6 +658,6 @@ public sealed class Table : IReportElement
           .Append(";direction:").Append(CssFormat.Direction(style.Direction))
           .Append(";padding:").Append(CssFormat.Px(Style.CellPaddingPx))
           .Append(";border:").Append(CssFormat.Px(Style.BorderWidthPx)).Append(" solid ").Append(CssFormat.Attribute(Style.BorderColor))
-          .Append(";white-space:pre-wrap;\">").Append(CssFormat.Encode(text)).Append("</").Append(tag).Append('>');
+          .Append(";white-space:").Append(linesAreFixed ? "pre" : "pre-wrap").Append(";\">").Append(CssFormat.Encode(text)).Append("</").Append(tag).Append('>');
     }
 }

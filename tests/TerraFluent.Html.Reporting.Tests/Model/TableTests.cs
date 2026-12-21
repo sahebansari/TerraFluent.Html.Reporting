@@ -3,6 +3,7 @@ using TerraFluent.Html.Reporting.Measurement;
 using TerraFluent.Html.Reporting.Model;
 using TerraFluent.Html.Reporting.Model.Elements;
 using TerraFluent.Html.Reporting.Model.Styling;
+using TerraFluent.Html.Reporting.Rendering;
 using TerraFluent.Html.Reporting.Tests.TestHelpers;
 using Xunit;
 
@@ -114,6 +115,31 @@ public class TableTests
         Assert.Equal("A\nB\nC", head.Rows[0].Cells[0].Text);
         Assert.Equal("D", tail.Rows[0].Cells[0].Text);
         Assert.Equal(80, head.Measure(Context()).HeightPx);
+    }
+
+    [Fact]
+    public void RenderHtml_SplitRow_KeepsTheMeasuredLinesOfSplitCellsOnly()
+    {
+        // Two 50px columns -> 5 chars/line, so the first cell wraps to 2 lines and the second stays on 1.
+        var table = new Table(
+            new TableColumn[] { "Note", "Code" },
+            new[] { new TableRow(new TableCell[] { "AAAAA BBBBB", "X1" }) },
+            NoPaddingStyle(RowSplitBehavior.AllowSplitWithContinuedHeader));
+
+        // Header (20) + one of the row's two lines (20) = 40.
+        var split = table.Split(40, Context());
+
+        var head = Render(Assert.IsType<Table>(split.Head));
+        var tail = Render(Assert.IsType<Table>(split.Tail));
+        Assert.Contains("white-space:pre;\">AAAAA</td>", head);
+        Assert.Contains("white-space:pre-wrap;\">X1</td>", head);
+        Assert.Contains("white-space:pre;\">BBBBB</td>", tail);
+
+        static string Render(Table t)
+        {
+            var height = t.Measure(Context()).HeightPx;
+            return t.RenderHtml(new ElementPlacement(0, 0, 100, height, 0, PageSectionKind.Content), new RenderContext(1, 1));
+        }
     }
 
     [Fact]

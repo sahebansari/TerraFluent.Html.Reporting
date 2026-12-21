@@ -13,6 +13,9 @@ public sealed class Paragraph : IReportElement
     /// <summary>The style the text is measured and rendered with.</summary>
     public TextStyle Style { get; }
 
+    // A split fragment's lines were already chosen by the measurer, so the browser must not wrap them again.
+    private bool _linesAreFixed;
+
     /// <summary>Creates a paragraph.</summary>
     public Paragraph(string text, TextStyle? style = null)
     {
@@ -74,8 +77,8 @@ public sealed class Paragraph : IReportElement
         // Preserve the measurer's line boundaries as explicit line breaks.
         // Joining with spaces loses caller-supplied newlines and can also make
         // a fragment re-wrap differently when LayoutEngine measures it again.
-        var head = new Paragraph(string.Join("\n", measured.Lines.Take(lineBudget)), Style.With(marginBottomPx: 0, paddingBottomPx: 0));
-        var tail = new Paragraph(string.Join("\n", measured.Lines.Skip(lineBudget)), Style.With(marginTopPx: 0, paddingTopPx: 0));
+        var head = new Paragraph(string.Join("\n", measured.Lines.Take(lineBudget)), Style.With(marginBottomPx: 0, paddingBottomPx: 0)) { _linesAreFixed = true };
+        var tail = new Paragraph(string.Join("\n", measured.Lines.Skip(lineBudget)), Style.With(marginTopPx: 0, paddingTopPx: 0)) { _linesAreFixed = true };
         return SplitResult.Partial(head, tail);
     }
 
@@ -95,7 +98,7 @@ public sealed class Paragraph : IReportElement
             ";font-weight:" + CssFormat.FontWeightCss(Style.FontWeight) + ";font-style:" + CssFormat.FontStyleCss(Style.FontStyle) +
             ";color:" + CssFormat.Attribute(Style.Color) + ";line-height:" + CssFormat.Number(Style.LineHeightMultiplier) +
             ";text-align:" + CssFormat.TextAlign(Style.Alignment) + ";direction:" + CssFormat.Direction(Style.Direction) +
-            ";white-space:pre-wrap;\">" +
+            ";white-space:" + (_linesAreFixed ? "pre" : "pre-wrap") + ";\">" +
             CssFormat.Encode(Text) + "</p>";
     }
 }

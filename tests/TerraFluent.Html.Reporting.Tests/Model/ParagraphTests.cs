@@ -113,6 +113,30 @@ public class ParagraphTests
     }
 
     [Fact]
+    public void RenderHtml_SplitFragments_KeepTheMeasuredLinesInsteadOfWrappingAgain()
+    {
+        // A browser font wider than the measurer expects would wrap a fragment's
+        // lines a second time and make it taller than its measured height.
+        var words = Enumerable.Range(0, 7).Select(i => new string((char)('A' + i), 10));
+        var paragraph = new Paragraph(string.Join(" ", words), TextStyle.Default.With(marginBottomPx: 0));
+
+        var first = paragraph.Split(60, Context());
+        var head = Assert.IsType<Paragraph>(first.Head);
+        var second = Assert.IsType<Paragraph>(first.Tail).Split(40, Context());
+        var middle = Assert.IsType<Paragraph>(second.Head);
+        var last = Assert.IsType<Paragraph>(second.Tail);
+
+        Assert.Equal(new[] { 3, 2, 2 }, new[] { head, middle, last }.Select(p => p.Text.Split('\n').Length));
+        Assert.All(new[] { head, middle, last }, p => Assert.Contains("white-space:pre;", Render(p)));
+
+        // An unsplit paragraph still wraps in the browser.
+        Assert.Contains("white-space:pre-wrap;", Render(paragraph));
+
+        static string Render(Paragraph p) =>
+            p.RenderHtml(new ElementPlacement(0, 0, 100, 60, 0, PageSectionKind.Content), new RenderContext(1, 1));
+    }
+
+    [Fact]
     public void Split_PreservesMeasuredLineBoundariesAndExplicitNewlines()
     {
         var paragraph = new Paragraph("A\nB\nC\nD\nE", TextStyle.Default.With(marginBottomPx: 0));
