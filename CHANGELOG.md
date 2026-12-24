@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+- Text split across columns or pages could overlap whatever came next. The
+  library had already chosen the lines of each part, but the browser could
+  still wrap them again when its font was wider than the measured widths,
+  which made the part taller than planned. Split paragraphs and split table
+  cells now keep the measured lines. Page breaks do not move; a line may
+  instead run a few pixels past its box.
+
 ## [1.2.0] - 2026-08-30
 
 ### Added

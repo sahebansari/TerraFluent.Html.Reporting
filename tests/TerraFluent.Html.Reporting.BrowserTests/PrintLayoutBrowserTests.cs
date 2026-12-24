@@ -79,6 +79,62 @@ public sealed class PrintLayoutBrowserTests
         Assert.True(audit.HasPageRule);
     }
 
+    [Theory]
+    [InlineData("chromium")]
+    [InlineData("firefox")]
+    [InlineData("webkit")]
+    public async Task GeneratedReport_SplitText_KeepsItsMeasuredLinesWhenTheFontIsWiderThanMeasured(string browserName)
+    {
+        // A monospace font is much wider than the Helvetica widths the default measurer uses,
+        // so any line the browser is still allowed to wrap here will wrap again.
+        var style = TextStyle.Default.With(fontFamily: "monospace");
+        var text = string.Join(" ", Enumerable.Repeat("Text wraps at the measured width, so a long paragraph breaks between lines.", 6));
+        var report = ReportDocument.Create(PageSize.FromPixels(500, 220))
+            .SetMargins(20)
+            .Content(content =>
+            {
+                content.AddColumns(3, columns => columns.AddParagraph(text, style));
+                content.AddParagraph(text + " " + text, style);
+                content.AddTable(table =>
+                {
+                    table.AddColumns("Note", "Code");
+                    table.AddRow(text, "X1");
+                }, TableStyle.Default.With(cellTextStyle: style));
+            })
+            .Build();
+
+        using var playwright = await Playwright.CreateAsync();
+        var browserType = browserName switch
+        {
+            "chromium" => playwright.Chromium,
+            "firefox" => playwright.Firefox,
+            "webkit" => playwright.Webkit,
+            _ => throw new ArgumentOutOfRangeException(nameof(browserName)),
+        };
+
+        await using var browser = await browserType.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true });
+        var page = await browser.NewPageAsync();
+        await page.SetContentAsync(report.RenderHtml(), new PageSetContentOptions { WaitUntil = WaitUntilState.Load });
+
+        // "p:4>4" = a paragraph fragment with 4 measured lines that the browser drew as 4 lines.
+        var fragments = await page.EvaluateAsync<string[]>("""
+            () => [...document.querySelectorAll('p, td')].filter(e => e.textContent.includes('\n')).map(e => {
+                const range = document.createRange();
+                range.selectNodeContents(e);
+                const tops = [...range.getClientRects()].filter(r => r.width > 0.5).map(r => Math.round(r.top));
+                return e.tagName.toLowerCase() + ':' + e.textContent.split('\n').length + '>' + new Set(tops).size;
+            })
+            """);
+
+        Assert.Contains(fragments, f => f.StartsWith("p:", StringComparison.Ordinal));
+        Assert.Contains(fragments, f => f.StartsWith("td:", StringComparison.Ordinal));
+        Assert.All(fragments, f =>
+        {
+            var counts = f[(f.IndexOf(':') + 1)..].Split('>');
+            Assert.Equal(counts[0], counts[1]);
+        });
+    }
+
     [Fact]
     public async Task GeneratedReport_RtlTextStyle_IsRecognizedAsRtlByARealBrowser()
     {

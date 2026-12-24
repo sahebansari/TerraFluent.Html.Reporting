@@ -109,6 +109,11 @@ minimum of two lines kept together on either side of a break:
 This only applies when the paragraph has more than two lines total - a
 two-line paragraph either fits whole or doesn't split at all.
 
+Each part of a split paragraph is drawn with exactly the lines the measurer
+chose (`white-space: pre`), and split table cells work the same way. If the
+browser's font is wider than the measured widths, a line runs slightly past
+its box instead of wrapping again and pushing into the content below.
+
 `Heading` never splits (a fragment of a heading would be a poor reading
 experience), so a heading that doesn't fit always moves whole to the next
 page, same as an image.

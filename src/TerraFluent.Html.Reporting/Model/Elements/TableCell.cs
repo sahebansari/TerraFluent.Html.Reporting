@@ -9,6 +9,9 @@ public sealed class TableCell
     private int _colSpan = 1;
     private int _rowSpan = 1;
 
+    // Set on split fragments, whose lines were already chosen by the measurer.
+    internal bool LinesAreFixed { get; init; }
+
     /// <summary>The cell's text content.</summary>
     public string Text { get; }
 
